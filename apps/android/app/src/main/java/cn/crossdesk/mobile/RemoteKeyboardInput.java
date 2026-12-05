@@ -65,6 +65,13 @@ final class RemoteKeyboardInput extends EditText {
     }
     void stop() { pause();clearFocus(); }
     boolean isAcceptingInput() { return accepting; }
+    /** 语音听写结果：走既有文本同步通道发到远端；换行触发远端回车后清空。 */
+    void commitVoiceText(String text) {
+        if (!accepting) return;
+        getText().append(text);
+        if (text.indexOf('\n') >= 0) enter();
+        else scheduleSync();
+    }
     boolean hasPendingComposition() { return batches>0||composing(); }
     boolean prepareShortcut() {
         if (!accepting || !finishEdit()) return false;
@@ -89,6 +96,7 @@ final class RemoteKeyboardInput extends EditText {
         if(accepting&&hasFocus())getContext().getSystemService(InputMethodManager.class).restartInput(this);
     }
     private void schedule() { if(!resetting&&accepting){main.removeCallbacks(synchronize);main.post(synchronize);} }
+    void scheduleSync() { schedule(); }
     private boolean composing() { return BaseInputConnection.getComposingSpanStart(getText())>=0; }
     private boolean afterImeEdit(boolean applied) {
         // Another composition can start in the same batch, before the posted flush.

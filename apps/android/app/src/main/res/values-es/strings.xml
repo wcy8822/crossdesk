@@ -443,4 +443,12 @@
     <string name="text_d0b0efe140f0cc9b" formatted="false">"Valores predeterminados globales"</string>
     <string name="text_4feba0a7897ea788" formatted="false">"Usar ajustes específicos del dispositivo"</string>
     <string name="text_66fa8c7999229c6f" formatted="false">"Solo visualización"</string>
+    <string name="text_79b6e40c63067c04" formatted="false">"Tocar para posicionar"</string>
+    <string name="text_16c1f0669680300a" formatted="false">"Desplazar con un dedo"</string>
+    <string name="text_89fcbbfdca166654" formatted="false">"Voz"</string>
+    <string name="text_2fdc91e671fde5aa" formatted="false">"Entrada de voz"</string>
+    <string name="text_90edf12877872571" formatted="false">"Dictando…"</string>
+    <string name="text_08f5bdd5b91bf38a" formatted="false">"Este dispositivo no tiene reconocimiento de voz disponible"</string>
+    <string name="text_a70c85e41f486396" formatted="false">"Botón de teclado"</string>
+    <string name="text_dab83d416e04edd1" formatted="false">"Voz al abrir teclado"</string>
 </resources>

@@ -25,6 +25,20 @@ final class SessionControls extends FrameLayout {
         void sendFile(); void saveFile(); void secureAttention();
         default void releasePhysicalKeys() { }
         default void togglePrivacy() { }
+        /** Persistent session interaction toggles shared with the settings page. */
+        default boolean tapToPosition() { return false; }
+        default void setTapToPosition(boolean enabled) { }
+        default boolean panWithOneFinger() { return false; }
+        default void setPanWithOneFinger(boolean enabled) { }
+        /** Floating keyboard button visibility preference (persisted by the activity). */
+        default boolean keyboardButtonVisible() { return true; }
+        default void setKeyboardButtonVisible(boolean visible) { }
+        /** Voice input via the keyboard panel; the activity owns recognizer lifecycle. */
+        default void voiceInput() { }
+        /** Launch the external RecognizerIntent activity when no system recognizer exists. */
+        default void launchVoiceRecognizer(android.content.Intent intent) { }
+        default boolean voiceAfterKeyboard() { return false; }
+        default void setVoiceAfterKeyboard(boolean enabled) { }
     }
     private final MobileUi ui;
     private final Actions actions;
@@ -33,6 +47,7 @@ final class SessionControls extends FrameLayout {
     private View shield;
     private LinearLayout menu;
     private final RemoteKeyboard keyboard;
+    private final FrameLayout keyboardButton;
     private final IntConsumer keyboardInsetChanged;
     private VirtualMouseBar mouseBar;
     private boolean mouseVisible = true, pictureInPicture;
@@ -78,6 +93,19 @@ final class SessionControls extends FrameLayout {
         this.keyboardInsetChanged = keyboardInsetChanged;
         keyboard=new RemoteKeyboard(context,ui,actions,()->{requestLayout();positionMouse();});
         addView(keyboard,new LayoutParams(-1,ui.dp(44),Gravity.BOTTOM));
+        // Floating keyboard button: tap toggles the panel, long press hides the
+        // button itself (re-enable from the settings page).
+        keyboardButton=new FrameLayout(context);
+        keyboardButton.setContentDescription(L10n.tr("键盘"));
+        keyboardButton.setClickable(true);
+        keyboardButton.setFocusable(true);
+        keyboardButton.setBackground(ui.background(0xCC3C4043, 20));
+        keyboardButton.setElevation(ui.dp(6));
+        keyboardButton.addView(ui.icon("keyboard", Color.WHITE),new LayoutParams(ui.dp(22),ui.dp(22),Gravity.CENTER));
+        keyboardButton.setOnClickListener(v->toggleKeyboardWithVoice());
+        keyboardButton.setOnLongClickListener(v->{toggleKeyboardButton();return true;});
+        addView(keyboardButton,new LayoutParams(ui.dp(40),ui.dp(40),Gravity.BOTTOM|Gravity.END));
+        keyboardButton.setVisibility(actions.keyboardButtonVisible()?VISIBLE:GONE);
         // This container must remain transparent to remote touch outside its controls.
         waiting=ui.column();waiting.setMinimumWidth(ui.dp(200));waiting.setGravity(Gravity.CENTER);waiting.setPadding(ui.dp(20),ui.dp(20),ui.dp(20),ui.dp(20));waiting.setBackground(ui.background(0xB0202024,14));
         ProgressBar progress=new ProgressBar(context);progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));waiting.addView(progress,ui.size(28,28));ui.gap(waiting,12);TextView message=ui.text(L10n.tr("等待远端画面…"),14,false);message.setTextColor(Color.WHITE);message.setGravity(Gravity.CENTER);waiting.addView(message);addView(waiting,new LayoutParams(-2,-2,Gravity.CENTER));
@@ -153,7 +181,23 @@ final class SessionControls extends FrameLayout {
         inputDefaults = defaults;
         if (!session.isViewOnly() && defaults.getBoolean("gameMode", false)) setGameActive(true);
         refreshTouchCapability();
+        video.setTapToPosition(actions.tapToPosition());
+        video.setPanWithOneFinger(actions.panWithOneFinger());
         video.setStreamFrameRate(settings.applied.frameRate);
+    }
+    private void toggleTapToPosition() {
+        actions.setTapToPosition(!actions.tapToPosition());
+        if (gameVideo != null) gameVideo.setTapToPosition(actions.tapToPosition());
+        openMenu("controls");
+    }
+    private void togglePanWithOneFinger() {
+        actions.setPanWithOneFinger(!actions.panWithOneFinger());
+        if (gameVideo != null) gameVideo.setPanWithOneFinger(actions.panWithOneFinger());
+        openMenu("controls");
+    }
+    private void toggleVoiceAfterKeyboard() {
+        actions.setVoiceAfterKeyboard(!actions.voiceAfterKeyboard());
+        openMenu("controls");
     }
     private void toggleNativeTouch() {
         inputDefaults.edit().putBoolean("nativeTouch", !gameVideo.nativeTouchEnabled()).apply();
@@ -306,10 +350,10 @@ final class SessionControls extends FrameLayout {
             scroll.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_INSET);body.setPadding(0,0,ui.dp(6),0);
         }
         if(page.equals("controls")){
-            String[] labels={L10n.tr("键盘"),mouseVisible?L10n.tr("收起鼠标"):L10n.tr("虚拟鼠标"),relative?L10n.tr("相对鼠标"):L10n.tr("绝对鼠标"),L10n.tr("显示器"),L10n.tr("画面设置"),muted?L10n.tr("静音"):L10n.tr("声音"),L10n.tr("发送文件"),L10n.tr("网络状态"),"Ctrl+Alt+Del",L10n.tr("剪贴板"),L10n.tr("隐私屏"),L10n.tr(gameActive?"退出游戏模式":"游戏模式"),L10n.tr("原生触控"),L10n.tr("仅观看"),L10n.tr("自动旋转屏幕")};
-            String[] icons={"keyboard","mouse","mouse","display","sliders","audio","folder","chart","lock","clipboard","eye","gamepad","mouse","monitor_eye","rotate"};
+            String[] labels={L10n.tr("键盘"),mouseVisible?L10n.tr("收起鼠标"):L10n.tr("虚拟鼠标"),relative?L10n.tr("相对鼠标"):L10n.tr("绝对鼠标"),L10n.tr("显示器"),L10n.tr("画面设置"),muted?L10n.tr("静音"):L10n.tr("声音"),L10n.tr("发送文件"),L10n.tr("网络状态"),"Ctrl+Alt+Del",L10n.tr("剪贴板"),L10n.tr("隐私屏"),L10n.tr(gameActive?"退出游戏模式":"游戏模式"),L10n.tr("原生触控"),L10n.tr("仅观看"),L10n.tr("自动旋转屏幕"),L10n.tr("点哪移哪"),L10n.tr("单指平移"),L10n.tr("键盘浮钮"),L10n.tr("开键盘即语音")};
+            String[] icons={"keyboard","mouse","mouse","display","sliders","audio","folder","chart","lock","clipboard","eye","gamepad","mouse","monitor_eye","rotate","target","pan","keyboard","audio"};
             Runnable[] clicks={()->{closeMenu();toggleKeyboard();},this::toggleMouse,actions::mouse,actions::display,()->openMenu("video"),actions::mute,actions::sendFile,()->openMenu("network"),actions::secureAttention,actions::clipboard,actions::togglePrivacy,this::toggleGame,this::toggleNativeTouch,this::toggleViewOnly,
-                    () -> { actions.setAutoRotate(!actions.autoRotate()); openMenu("controls"); }};
+                    () -> { actions.setAutoRotate(!actions.autoRotate()); openMenu("controls"); },this::toggleTapToPosition,this::togglePanWithOneFinger,this::toggleKeyboardButton,this::toggleVoiceAfterKeyboard};
             menuColumns=controlColumns();
             java.util.List<Integer> visibleControls=new java.util.ArrayList<>();
             for(int index=0;index<labels.length;index++){
@@ -317,8 +361,11 @@ final class SessionControls extends FrameLayout {
                 if (gameSession != null && gameSession.isViewOnly() &&
                         index != 3 && index != 4 && index != 5 && index != 7 && index != 13 && index != 14) continue;
                 if (index == 12 && (gameActive || gameSession == null || !gameSession.supportsNativeTouch())) continue;
-                if (gameVideo != null && gameVideo.nativeTouchEnabled() && (index == 1 || index == 2)) continue;
-                if(gameActive&&index<=2)continue;
+                // 新交互开关只在可控制、非游戏模式的触摸会话里有意义，与鼠标项同组。
+                if ((index == 15 || index == 16) &&
+                        (gameSession == null || gameSession.isViewOnly() || gameActive ||
+                                gameVideo.nativeTouchEnabled())) continue;
+                if (gameVideo != null && gameVideo.nativeTouchEnabled() && (index == 1 || index == 2)) continue;                if(gameActive&&index<=2)continue;
                 if(index==8&&!secureAttentionVisible||index==10&&!privacy.desktopAvailable)continue;
                 if (index == 11 || index == 13) visibleControls.add(0, index);
                 else visibleControls.add(index);
@@ -326,7 +373,11 @@ final class SessionControls extends FrameLayout {
             int controlCount=visibleControls.size();
             for(int row=0;row<(controlCount+menuColumns-1)/menuColumns;row++){LinearLayout line=ui.row();for(int col=0;col<menuColumns;col++){int position=row*menuColumns+col;if(position>=controlCount){View spacer=new View(getContext());LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,ui.dp(52),1);if(col>0)p.leftMargin=ui.dp(7);line.addView(spacer,p);continue;}int index=visibleControls.get(position);LinearLayout control=ui.column();control.setGravity(Gravity.CENTER);control.setBackground(ui.background(0xFFF0F0F2,10));MobileUi.Icon icon=ui.icon(icons[index],INK);control.addView(icon,ui.size(19,19));ui.gap(control,4);TextView caption=ui.text(labels[index],10,false);caption.setMaxLines(2);caption.setAutoSizeTextTypeUniformWithConfiguration(8,10,1,android.util.TypedValue.COMPLEX_UNIT_SP);caption.setGravity(Gravity.CENTER);control.addView(caption);control.setContentDescription(labels[index]);control.setClickable(true);control.setFocusable(true);control.setOnClickListener(v->clicks[index].run());
                     if ((index == 12 && gameVideo.nativeTouchEnabled()) || (index == 13 && gameSession.isViewOnly())
-                            || (index == 14 && actions.autoRotate())) {
+                            || (index == 14 && actions.autoRotate())
+                            || (index == 15 && actions.tapToPosition())
+                            || (index == 16 && actions.panWithOneFinger())
+                            || (index == 17 && actions.keyboardButtonVisible())
+                            || (index == 18 && actions.voiceAfterKeyboard())) {
                         control.setSelected(true);
                         control.setBackground(ui.background(0xFFD5E7FF, 10));
                     }
@@ -536,10 +587,24 @@ final class SessionControls extends FrameLayout {
         orbPressed = false;
         updateOrbIdleTimer();
     }
+    private void toggleKeyboardButton() {
+        boolean visible = !actions.keyboardButtonVisible();
+        actions.setKeyboardButtonVisible(visible);
+        keyboardButton.setVisibility(visible ? VISIBLE : GONE);
+    }
+    /** 语音联动：开关打开时，拉起键盘后自动触发一次语音识别。 */
+    private void toggleKeyboardWithVoice() {
+        boolean wasOpen = keyboard.isOpen();
+        toggleKeyboard();
+        if (!wasOpen && keyboard.isOpen() && actions.voiceAfterKeyboard()) actions.voiceInput();
+    }
     boolean closeKeyboard(){return keyboard.close();}
     void resetKeyboardContext(){keyboard.resetContext();}
     void keyboardInsets(int height,boolean visible,int navigation){keyboard.updateInsets(height,visible,navigation);}
     private void toggleKeyboard(){keyboard.bringToFront();keyboard.toggle();}
+    /** 语音识别入口（Actions.voiceInput 转发）；识别结果经 deliverVoiceResult 回来。 */
+    void startVoiceInput(){keyboard.startVoiceInput();}
+    void deliverVoiceResult(String text){keyboard.deliverVoiceResult(text);}
     @android.annotation.SuppressLint("ClickableViewAccessibility") // Tap dispatches performClick; dragging is an additional action.
     private void drag(View handle,View target,Runnable tap){
         if (tap != null) handle.setOnClickListener(v -> tap.run());
@@ -637,7 +702,13 @@ final class SessionControls extends FrameLayout {
         // New/rebuilt menus have real dimensions now; position them in the same frame.
         positionMenu();
         positionMouse();
+        positionKeyboardButton();
         positionPrivacyNotice();
+    }
+    /** 悬浮键盘按钮：贴右下角，键盘面板打开时抬到面板上方。 */
+    private void positionKeyboardButton(){
+        boolean panelUp = keyboard.isOpen() && keyboard.isShown();
+        keyboardButton.setTranslationY(panelUp ? -ui.dp(52) : 0);
     }
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);

@@ -50,6 +50,12 @@ public final class MainActivity extends Activity implements NativeSession.Listen
     private String announcementServer="";
     private static final String MOUSE_BAR_FOLLOWS_POINTER = "mouseBarFollowsPointer";
     private static final String FIXED_PICTURE = "fixedPicture";
+    // R1/R2/R3 会话交互增强（与键映射工位隔离：只加常量，不动既有键映射设置区）。
+    static final String TAP_TO_POSITION = "tapToPosition";
+    static final String PAN_WITH_ONE_FINGER = "panWithOneFinger";
+    static final String KEYBOARD_BUTTON = "keyboardButtonVisible";
+    static final String VOICE_AFTER_KEYBOARD = "voiceAfterKeyboard";
+    static final int REQUEST_VOICE = 43;
     private static final String RIGHT_CTRL_AS_WIN = "rightCtrlAsWin", ALT_CAPS_AS_ALT_TAB = "altCapsAsAltTab";
     private SharedPreferences preferences;
     private RecentConnections history;
@@ -633,6 +639,31 @@ public final class MainActivity extends Activity implements NativeSession.Listen
             public void retryVideoSettings() {
                 if (videoSettings.failed) updateVideoSettings(videoSettings.lastRequested, videoSettings.lastSaveFields);
             }
+            public boolean tapToPosition() { return sessionDefaults.getBoolean(TAP_TO_POSITION, false); }
+            public void setTapToPosition(boolean enabled) {
+                sessionDefaults.edit().putBoolean(TAP_TO_POSITION, enabled).apply();
+            }
+            public boolean panWithOneFinger() { return sessionDefaults.getBoolean(PAN_WITH_ONE_FINGER, false); }
+            public void setPanWithOneFinger(boolean enabled) {
+                sessionDefaults.edit().putBoolean(PAN_WITH_ONE_FINGER, enabled).apply();
+            }
+            public boolean keyboardButtonVisible() { return sessionDefaults.getBoolean(KEYBOARD_BUTTON, true); }
+            public void setKeyboardButtonVisible(boolean visible) {
+                sessionDefaults.edit().putBoolean(KEYBOARD_BUTTON, visible).apply();
+            }
+            public void voiceInput() {
+                if (controls != null) controls.startVoiceInput();
+            }
+            public void launchVoiceRecognizer(Intent intent) {
+                try { startActivityForResult(intent, REQUEST_VOICE, null); }
+                catch (android.content.ActivityNotFoundException error) {
+                    toast(L10n.tr("此设备没有可用的语音识别"));
+                }
+            }
+            public boolean voiceAfterKeyboard() { return sessionDefaults.getBoolean(VOICE_AFTER_KEYBOARD, false); }
+            public void setVoiceAfterKeyboard(boolean enabled) {
+                sessionDefaults.edit().putBoolean(VOICE_AFTER_KEYBOARD, enabled).apply();
+            }
         });controls.setHostPlatform(hostPlatform);controls.setRelative(sessionDefaults.getBoolean("relativeMouse",true));controls.setMuted(muted);controls.videoSettings(videoSettings);controls.displayResolutions(displayResolutions,selectedDisplay);root.addView(controls,new LinearLayout.LayoutParams(-1,-1));getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         controls.setVirtualMouseVisible(virtualMousePreference.visible());
         controls.attachGamePad(session,video,sessionDefaults);
@@ -988,6 +1019,15 @@ public final class MainActivity extends Activity implements NativeSession.Listen
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==REQUEST_VOICE){
+            if(controls==null)return;
+            String text=result==RESULT_OK&&data!=null
+                    ?data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)!=null
+                    ?data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS).get(0):""
+                    :"";
+            controls.deliverVoiceResult(text);
+            return;
+        }
         if(request!=PICK_FILE&&request!=SAVE_FILE)return;
         NativeSession source=documentSession;java.io.File saved=documentToSave;
         documentSession=null;documentToSave=null;mainHandler.removeCallbacks(documentTimeout);

@@ -3,6 +3,7 @@ package cn.crossdesk.mobile;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -21,11 +22,20 @@ final class RemotePhysicalKeyboard {
     // Different keys/devices can own the same remote code. Keep first-down order for cleanup.
     private final Set<Integer> held = new LinkedHashSet<>();
     private boolean rightCtrlAsWin, altCapsAsAltTab;
+    // User mapping applies after the built-in replacements so they keep their behavior.
+    private Map<Integer, Integer> customRemap = Collections.emptyMap();
+    private boolean customRemapEnabled;
 
     RemotePhysicalKeyboard(Sender sender) { this.sender = sender; }
 
     void setRightCtrlAsWin(boolean enabled) { rightCtrlAsWin = enabled; }
     void setAltCapsAsAltTab(boolean enabled) { altCapsAsAltTab = enabled; }
+
+    void setCustomRemap(Map<Integer, Integer> mapping, boolean enabled) {
+        if (mapping == null || mapping.isEmpty()) { customRemap = Collections.emptyMap(); customRemapEnabled = false; return; }
+        customRemap = Collections.unmodifiableMap(new HashMap<>(mapping));
+        customRemapEnabled = enabled;
+    }
 
     boolean hasShortcutModifier() { return held.contains(CTRL) || held.contains(ALT) || held.contains(WIN); }
     boolean isHeld(int code) { return held.contains(code); }
@@ -48,6 +58,7 @@ final class RemotePhysicalKeyboard {
         if (capsAsTab) code = TAB;
         else if (hardware && rightCtrlAsWin && key == KeyEvent.KEYCODE_CTRL_RIGHT) code = WIN;
         else if (isEscBack(event)) code = 0x1B;
+        else if (customRemapEnabled && customRemap.containsKey(key)) code = customRemap.get(key);
         if (code == 0 || !forwardNewPress.test(code)) return false;
 
         // Alt is already held remotely. Replace only Caps, and cycle once per press even if

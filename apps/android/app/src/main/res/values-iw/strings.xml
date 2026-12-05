@@ -5,6 +5,16 @@
     <string name="text_176b1211c8266faa" formatted="false">"Ctrl ימני בתור Win במחשב המרוחק"</string>
     <string name="text_24e36f654faffb9c" formatted="false">"Alt+Caps Lock בתור Alt+Tab במחשב המרוחק"</string>
     <string name="text_b0fe210aea1da5ec" formatted="false">"המיפוי חל רק על מקשים פיזיים שהאפליקציה מקבלת בזמן שליטה מרחוק כשהיא בחזית. מקשים השמורים למערכת אינם נלכדים. מצב Caps Lock במכשיר המקומי עדיין עשוי להשתנות."</string>
+    <string name="text_8b8f51a468a168e6" formatted="false">"מיפוי מקשים בהתאמה אישית"</string>
+    <string name="text_ee69b13d0710ffe1" formatted="false">"מחליף מקשים מקומיים במקשים אחרים בלוח המקשים של Windows המרוחק, כגון Win, מקשי מדיה או דפדוף."</string>
+    <string name="text_b4a71cdab4aaad41" formatted="false">"הפעלת מיפוי מקשים מותאם"</string>
+    <string name="text_5b9014412e14e04c" formatted="false">"מקש מקור"</string>
+    <string name="text_92039e5e514e9eee" formatted="false">"מקש יעד"</string>
+    <string name="text_99049e59a6e85025" formatted="false">"הוספת מיפוי"</string>
+    <string name="text_7a0ef07d688ce665" formatted="false">"בחירת מקש"</string>
+    <string name="text_846f8130771d691c" formatted="false">"ניתן לשמור עד {0} מיפויים"</string>
+    <string name="text_3393fea39db444ba" formatted="false">"{0} מיפויים"</string>
+    <string name="text_3448cb0aac49cd29" formatted="false">"למקש זה כבר קיים מיפוי"</string>
     <string name="text_58b6df1059088699" formatted="false">" · הושלם"</string>
     <string name="text_53af552fb3af7f6e" formatted="false">" ההעברה נכשלה"</string>
     <string name="text_23ebae95d26dfe5e" formatted="false">" מכשירים"</string>

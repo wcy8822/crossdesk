@@ -5,6 +5,16 @@
     <string name="text_176b1211c8266faa" formatted="false">"Right Ctrl as remote Win"</string>
     <string name="text_24e36f654faffb9c" formatted="false">"Alt+Caps Lock as remote Alt+Tab"</string>
     <string name="text_b0fe210aea1da5ec" formatted="false">"Only remaps physical keys received during foreground remote control. It does not intercept system-reserved keys. Local Caps Lock may still toggle."</string>
+    <string name="text_8b8f51a468a168e6" formatted="false">"Custom key mapping"</string>
+    <string name="text_ee69b13d0710ffe1" formatted="false">"Replace local keys with other keys on the remote Windows keyboard, such as Win, media or browser keys."</string>
+    <string name="text_b4a71cdab4aaad41" formatted="false">"Enable custom key mapping"</string>
+    <string name="text_5b9014412e14e04c" formatted="false">"From key"</string>
+    <string name="text_92039e5e514e9eee" formatted="false">"To key"</string>
+    <string name="text_99049e59a6e85025" formatted="false">"Add mapping"</string>
+    <string name="text_7a0ef07d688ce665" formatted="false">"Choose key"</string>
+    <string name="text_846f8130771d691c" formatted="false">"Save up to {0} mappings"</string>
+    <string name="text_3393fea39db444ba" formatted="false">"{0} mappings"</string>
+    <string name="text_3448cb0aac49cd29" formatted="false">"This key already has a mapping"</string>
     <string name="text_58b6df1059088699" formatted="false">" · Completed"</string>
     <string name="text_53af552fb3af7f6e" formatted="false">" Transfer failed"</string>
     <string name="text_23ebae95d26dfe5e" formatted="false">" devices"</string>

@@ -5,6 +5,16 @@
     <string name="text_176b1211c8266faa" formatted="false">"Sağ Ctrl tuşunu uzaktaki Win olarak kullan"</string>
     <string name="text_24e36f654faffb9c" formatted="false">"Alt+Caps Lock tuşlarını uzaktaki Alt+Tab olarak kullan"</string>
     <string name="text_b0fe210aea1da5ec" formatted="false">"Yalnızca ön planda uzaktan denetim sırasında uygulamaya ulaşan fiziksel tuşlar eşlenir. Sisteme ayrılmış tuşlar yakalanmaz. Yerel Caps Lock durumu yine de değişebilir."</string>
+    <string name="text_8b8f51a468a168e6" formatted="false">"Özel tuş eşleme"</string>
+    <string name="text_ee69b13d0710ffe1" formatted="false">"Yerel tuşları, uzak Windows klavyesindeki Win, medya veya tarayıcı tuşları gibi başka tuşlarla değiştirir."</string>
+    <string name="text_b4a71cdab4aaad41" formatted="false">"Özel tuş eşlemeyi aç"</string>
+    <string name="text_5b9014412e14e04c" formatted="false">"Kaynak tuş"</string>
+    <string name="text_92039e5e514e9eee" formatted="false">"Hedef tuş"</string>
+    <string name="text_99049e59a6e85025" formatted="false">"Eşleme ekle"</string>
+    <string name="text_7a0ef07d688ce665" formatted="false">"Tuş seç"</string>
+    <string name="text_846f8130771d691c" formatted="false">"En fazla {0} eşleme kaydedilir"</string>
+    <string name="text_3393fea39db444ba" formatted="false">"{0} eşleme"</string>
+    <string name="text_3448cb0aac49cd29" formatted="false">"Bu tuşun zaten bir eşlemesi var"</string>
     <string name="text_58b6df1059088699" formatted="false">" · Tamamlandı"</string>
     <string name="text_53af552fb3af7f6e" formatted="false">" aktarımı başarısız oldu"</string>
     <string name="text_23ebae95d26dfe5e" formatted="false">" cihaz"</string>

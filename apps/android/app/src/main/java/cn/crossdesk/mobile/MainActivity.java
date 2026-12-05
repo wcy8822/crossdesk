@@ -23,10 +23,14 @@ import android.view.*;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static cn.crossdesk.mobile.MobileUi.*;
@@ -57,6 +61,8 @@ public final class MainActivity extends Activity implements NativeSession.Listen
     static final String VOICE_AFTER_KEYBOARD = "voiceAfterKeyboard";
     static final int REQUEST_VOICE = 43;
     private static final String RIGHT_CTRL_AS_WIN = "rightCtrlAsWin", ALT_CAPS_AS_ALT_TAB = "altCapsAsAltTab";
+    private static final String CUSTOM_KEY_REMAP_ENABLED = "customKeyRemapEnabled", CUSTOM_KEY_REMAP = "customKeyRemap";
+    private static final int MAX_KEY_REMAPS = 32;
     private SharedPreferences preferences;
     private RecentConnections history;
     private final RecentConnectionPresence recentPresence=new RecentConnectionPresence();
@@ -150,6 +156,7 @@ public final class MainActivity extends Activity implements NativeSession.Listen
         preferences=getSharedPreferences("settings",MODE_PRIVATE);host=preferences.getString("host","api.crossdesk.cn");port=preferences.getInt("port",9099);
         physicalKeyboard.setRightCtrlAsWin(preferences.getBoolean(RIGHT_CTRL_AS_WIN, false));
         physicalKeyboard.setAltCapsAsAltTab(preferences.getBoolean(ALT_CAPS_AS_ALT_TAB, false));
+        loadCustomKeyRemap();
         recentPresence.sender=ids->{if(signaling!=null&&!signaling.isClosed())signaling.presenceRequest(ids);};
         recentPresence.changed=this::renderRecentConnections;
         sessionDefaults = preferences;
@@ -829,6 +836,8 @@ public final class MainActivity extends Activity implements NativeSession.Listen
         hardwareKeySwitch(hardwareKeys, L10n.tr("右 Ctrl → 远端 Win"), RIGHT_CTRL_AS_WIN, physicalKeyboard::setRightCtrlAsWin);
         ui.divider(hardwareKeys);
         hardwareKeySwitch(hardwareKeys, L10n.tr("Alt+Caps Lock → 远端 Alt+Tab"), ALT_CAPS_AS_ALT_TAB, physicalKeyboard::setAltCapsAsAltTab);
+        ui.divider(hardwareKeys);
+        link(hardwareKeys, L10n.tr("自定义按键映射"), keyRemapSummary(), this::keyRemapPage);
         footer(content, L10n.tr("仅在前台远控时替代应用收到的实体按键，不拦截系统保留键。本机 Caps Lock 状态仍可能改变。"));
         ui.gap(content, 12);
         LinearLayout server=section(content,"",MobileUi.SETTINGS_CARD_RADIUS);LinearLayout fields=column();fields.setVisibility(View.GONE);boolean custom=!host.equals("api.crossdesk.cn")||port!=9099;
@@ -869,6 +878,245 @@ public final class MainActivity extends Activity implements NativeSession.Listen
         });
         item.addView(toggle);
         card.addView(item);
+    }
+
+    // Source keys: Android KeyEvents the controller actually forwards. Targets: Windows virtual
+    // keys this Android keyboard cannot produce, which is the point of the feature.
+    private static final class RemapKey {
+        final int value;
+        final String label;
+        RemapKey(int value, String label) { this.value = value; this.label = label; }
+    }
+
+    private static RemapKey[] androidKeys() {
+        List<RemapKey> keys = new ArrayList<>();
+        keys.add(new RemapKey(KeyEvent.KEYCODE_ESCAPE, "Esc"));
+        keys.add(new RemapKey(KeyEvent.KEYCODE_TAB, "Tab"));
+        keys.add(new RemapKey(KeyEvent.KEYCODE_CAPS_LOCK, "Caps Lock"));
+        keys.add(new RemapKey(KeyEvent.KEYCODE_CTRL_LEFT, "Ctrl L"));
+        keys.add(new RemapKey(KeyEvent.KEYCODE_CTRL_RIGHT, "Ctrl R"));
+        keys.add(new RemapKey(KeyEvent.KEYCODE_SHIFT_LEFT, "Shift L"));
+        keys.add(new RemapKey(KeyEvent.KEYCODE_SHIFT_RIGHT, "Shift R"));
+        keys.add(new RemapKey(KeyEvent.KEYCODE_ALT_LEFT, "Alt L"));
+        keys.add(new RemapKey(KeyEvent.KEYCODE_ALT_RIGHT, "Alt R"));
+        keys.add(new RemapKey(KeyEvent.KEYCODE_META_LEFT, L10n.isChinese() ? "Win/⌘ 左" : "Win/⌘ L"));
+        keys.add(new RemapKey(KeyEvent.KEYCODE_META_RIGHT, L10n.isChinese() ? "Win/⌘ 右" : "Win/⌘ R"));
+        for (char letter = 'A'; letter <= 'Z'; letter++) keys.add(new RemapKey(KeyEvent.KEYCODE_A + letter - 'A', Character.toString(letter)));
+        for (int digit = 0; digit <= 9; digit++) keys.add(new RemapKey(KeyEvent.KEYCODE_0 + digit, Integer.toString(digit)));
+        for (int index = 1; index <= 12; index++) keys.add(new RemapKey(KeyEvent.KEYCODE_F1 + index - 1, "F" + index));
+        keys.add(new RemapKey(KeyEvent.KEYCODE_SPACE, "Space"));
+        keys.add(new RemapKey(KeyEvent.KEYCODE_ENTER, "Enter"));
+        keys.add(new RemapKey(KeyEvent.KEYCODE_DEL, "Backspace"));
+        keys.add(new RemapKey(KeyEvent.KEYCODE_FORWARD_DEL, "Delete"));
+        keys.add(new RemapKey(KeyEvent.KEYCODE_MOVE_HOME, "Home"));
+        keys.add(new RemapKey(KeyEvent.KEYCODE_MOVE_END, "End"));
+        keys.add(new RemapKey(KeyEvent.KEYCODE_PAGE_UP, "Page Up"));
+        keys.add(new RemapKey(KeyEvent.KEYCODE_PAGE_DOWN, "Page Down"));
+        keys.add(new RemapKey(KeyEvent.KEYCODE_INSERT, "Insert"));
+        keys.add(new RemapKey(KeyEvent.KEYCODE_DPAD_UP, "↑"));
+        keys.add(new RemapKey(KeyEvent.KEYCODE_DPAD_DOWN, "↓"));
+        keys.add(new RemapKey(KeyEvent.KEYCODE_DPAD_LEFT, "←"));
+        keys.add(new RemapKey(KeyEvent.KEYCODE_DPAD_RIGHT, "→"));
+        return keys.toArray(new RemapKey[0]);
+    }
+
+    private static RemapKey[] windowsKeys() {
+        return new RemapKey[]{
+                new RemapKey(0x5B, "Win L"),
+                new RemapKey(0x5C, "Win R"),
+                new RemapKey(0x14, "Caps Lock"),
+                new RemapKey(0x90, "Num Lock"),
+                new RemapKey(0x91, "Scroll Lock"),
+                new RemapKey(0x13, "Pause"),
+                new RemapKey(0x2C, "Print Screen"),
+                new RemapKey(0x5F, L10n.isChinese() ? "睡眠" : "Sleep"),
+                new RemapKey(0x21, "Page Up"),
+                new RemapKey(0x22, "Page Down"),
+                new RemapKey(0x23, "End"),
+                new RemapKey(0x24, "Home"),
+                new RemapKey(0x25, "←"),
+                new RemapKey(0x26, "↑"),
+                new RemapKey(0x27, "→"),
+                new RemapKey(0x28, "↓"),
+                new RemapKey(0x29, "Select"),
+                new RemapKey(0x2A, "Print"),
+                new RemapKey(0x2B, "Execute"),
+                new RemapKey(0x2D, "Insert"),
+                new RemapKey(0x2E, "Delete"),
+                new RemapKey(0x2F, "Help"),
+                new RemapKey(0xAF, L10n.isChinese() ? "下一曲" : "Next Track"),
+                new RemapKey(0xB0, L10n.isChinese() ? "上一曲" : "Previous Track"),
+                new RemapKey(0xB1, L10n.isChinese() ? "停止" : "Stop"),
+                new RemapKey(0xB2, L10n.isChinese() ? "播放/暂停" : "Play/Pause"),
+                new RemapKey(0xB3, L10n.isChinese() ? "静音" : "Mute"),
+                new RemapKey(0xB4, L10n.isChinese() ? "邮件" : "Mail"),
+                new RemapKey(0xB5, L10n.isChinese() ? "计算器" : "Calculator"),
+                new RemapKey(0xA6, L10n.isChinese() ? "浏览器后退" : "Browser Back"),
+                new RemapKey(0xA7, L10n.isChinese() ? "浏览器前进" : "Browser Forward"),
+                new RemapKey(0xA8, L10n.isChinese() ? "浏览器刷新" : "Browser Refresh"),
+                new RemapKey(0xA9, L10n.isChinese() ? "浏览器停止" : "Browser Stop"),
+                new RemapKey(0xAA, L10n.isChinese() ? "浏览器搜索" : "Browser Search"),
+                new RemapKey(0xAB, L10n.isChinese() ? "浏览器收藏" : "Browser Favorites"),
+                new RemapKey(0xAE, L10n.isChinese() ? "音量减" : "Volume Down"),
+                new RemapKey(0xB7, L10n.isChinese() ? "音量加" : "Volume Up"),
+                new RemapKey(0x70, "F1"),
+                new RemapKey(0x71, "F2"),
+                new RemapKey(0x72, "F3"),
+                new RemapKey(0x73, "F4"),
+                new RemapKey(0x74, "F5"),
+                new RemapKey(0x75, "F6"),
+                new RemapKey(0x76, "F7"),
+                new RemapKey(0x77, "F8"),
+                new RemapKey(0x78, "F9"),
+                new RemapKey(0x79, "F10"),
+                new RemapKey(0x7A, "F11"),
+                new RemapKey(0x7B, "F12"),
+                new RemapKey(0xBA, ";"),
+                new RemapKey(0xBB, "="),
+                new RemapKey(0xBC, ","),
+                new RemapKey(0xBD, "-"),
+                new RemapKey(0xBE, "."),
+                new RemapKey(0xBF, "/"),
+                new RemapKey(0xC0, "`"),
+                new RemapKey(0xDB, "["),
+                new RemapKey(0xDD, "]"),
+                new RemapKey(0xDC, "\\"),
+                new RemapKey(0xDE, "'"),
+        };
+    }
+
+    private void loadCustomKeyRemap() {
+        Map<Integer, Integer> mapping = new HashMap<>();
+        try {
+            JSONArray entries = new JSONArray(preferences.getString(CUSTOM_KEY_REMAP, "[]"));
+            for (int i = 0; i < entries.length() && mapping.size() < MAX_KEY_REMAPS; i++) {
+                JSONObject entry = entries.optJSONObject(i);
+                int from = entry == null ? 0 : entry.optInt("from"), to = entry == null ? 0 : entry.optInt("to");
+                if (from > 0 && to > 0) mapping.put(from, to);
+            }
+        } catch (Exception ignored) { }
+        physicalKeyboard.setCustomRemap(mapping, preferences.getBoolean(CUSTOM_KEY_REMAP_ENABLED, false));
+    }
+
+    private void saveCustomKeyRemap(Map<Integer, Integer> mapping, boolean enabled) {
+        JSONArray entries = new JSONArray();
+        try {
+            for (Map.Entry<Integer, Integer> entry : mapping.entrySet())
+                entries.put(new JSONObject().put("from", entry.getKey()).put("to", entry.getValue()));
+        } catch (JSONException ignored) { }
+        preferences.edit().putString(CUSTOM_KEY_REMAP, entries.toString())
+                .putBoolean(CUSTOM_KEY_REMAP_ENABLED, enabled).apply();
+        physicalKeyboard.setCustomRemap(mapping, enabled);
+    }
+
+    private String keyRemapSummary() {
+        if (!preferences.getBoolean(CUSTOM_KEY_REMAP_ENABLED, false)) return L10n.tr("未启用");
+        int count;
+        try { count = new JSONArray(preferences.getString(CUSTOM_KEY_REMAP, "[]")).length(); }
+        catch (Exception error) { count = 0; }
+        return count == 0 ? L10n.tr("未启用") : L10n.format("{0} 条映射", count);
+    }
+
+    private void keyRemapPage() {
+        LinearLayout content = formPage("key-remap", L10n.tr("自定义按键映射"), this::settings);
+        LinearLayout enableCard = section(content, "", MobileUi.SETTINGS_CARD_RADIUS);
+        Switch toggle = new Switch(this);
+        toggle.setText(L10n.tr("启用自定义按键映射"));
+        toggle.setContentDescription(L10n.tr("启用自定义按键映射"));
+        toggle.setChecked(preferences.getBoolean(CUSTOM_KEY_REMAP_ENABLED, false));
+        toggle.setPadding(dp(16), dp(8), dp(16), dp(8));
+        enableCard.addView(toggle, ui.size(-1, 48));
+        ui.gap(content, 12);
+        LinearLayout list = section(content, L10n.tr("自定义按键映射"), MobileUi.SETTINGS_CARD_RADIUS);
+        TextView count = text("", 13, false);
+        count.setTextColor(SECONDARY);
+        count.setPadding(dp(16), dp(8), dp(16), dp(12));
+        content.addView(count);
+        RemapKey[] sourceArray = androidKeys(), targetArray = windowsKeys();
+        Map<Integer, Integer> mapping = new LinkedHashMap<>();
+        try {
+            JSONArray entries = new JSONArray(preferences.getString(CUSTOM_KEY_REMAP, "[]"));
+            for (int i = 0; i < entries.length(); i++) {
+                JSONObject entry = entries.optJSONObject(i);
+                int from = entry == null ? 0 : entry.optInt("from"), to = entry == null ? 0 : entry.optInt("to");
+                if (from > 0 && to > 0) mapping.put(from, to);
+            }
+        } catch (Exception ignored) { }
+        Runnable persist = () -> saveCustomKeyRemap(mapping, toggle.isChecked());
+        for (Map.Entry<Integer, Integer> entry : mapping.entrySet())
+            remapRow(list, targetArray, mapping, entry.getKey(), persist);
+        renderKeyRemapCount(count, mapping);
+        toggle.setOnCheckedChangeListener((button, checked) -> saveCustomKeyRemap(mapping, checked));
+        content.addView(ui.primary(L10n.tr("添加映射"), () -> {
+            if (mapping.size() >= MAX_KEY_REMAPS) { toast(L10n.format("最多保存 {0} 条映射", MAX_KEY_REMAPS)); return; }
+            keyRemapPicker(L10n.tr("源按键"), sourceArray, -1, chosen -> {
+                if (mapping.containsKey(chosen.value)) { toast(L10n.tr("该按键已有映射")); return; }
+                keyRemapPicker(L10n.tr("目标键"), targetArray, 0, target -> {
+                    mapping.put(chosen.value, target.value);
+                    saveCustomKeyRemap(mapping, toggle.isChecked());
+                    keyRemapPage();
+                });
+            });
+        }));
+        footer(content, L10n.tr("将本机按键替换为远端 Windows 键盘上的其他键，例如 Win、媒体或浏览器键。"));
+    }
+
+    private LinearLayout remapRow(LinearLayout card, RemapKey[] targetArray,
+                                  Map<Integer, Integer> mapping, int from, Runnable persist) {
+        LinearLayout item = row();
+        item.setPadding(dp(16), dp(10), dp(12), dp(10));
+        item.setMinimumHeight(dp(48));
+        int to = mapping.get(from);
+        String fromLabel = keyLabel(androidKeys(), from), toLabel = keyLabel(targetArray, to);
+        Runnable edit = () -> keyRemapPicker(L10n.tr("目标键"), targetArray, 0, target -> {
+            mapping.put(from, target.value);
+            persist.run();
+            keyRemapPage();
+        });
+        TextView label = text(fromLabel + " → " + toLabel, 15, false);
+        label.setSingleLine();
+        label.setEllipsize(TextUtils.TruncateAt.END);
+        label.setClickable(true);
+        label.setFocusable(true);
+        label.setOnClickListener(v -> edit.run());
+        label.setContentDescription(fromLabel + " → " + toLabel);
+        item.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView delete = text(L10n.tr("删除"), 15, true);
+        delete.setTextColor(RED);
+        delete.setPadding(dp(12), dp(8), dp(4), dp(8));
+        delete.setClickable(true);
+        delete.setFocusable(true);
+        delete.setOnClickListener(v -> {
+            mapping.remove(from);
+            persist.run();
+            keyRemapPage();
+        });
+        delete.setContentDescription(L10n.tr("删除") + " " + fromLabel + " → " + toLabel);
+        item.addView(delete);
+        card.addView(item);
+        return item;
+    }
+
+    private String keyLabel(RemapKey[] keys, int value) {
+        for (RemapKey key : keys) if (key.value == value) return key.label;
+        return String.valueOf(value);
+    }
+
+    private void keyRemapPicker(String title, RemapKey[] keys, int selected, java.util.function.Consumer<RemapKey> chosen) {
+        String[] labels = new String[keys.length];
+        for (int i = 0; i < keys.length; i++) labels[i] = keys[i].label;
+        new AlertDialog.Builder(this).setTitle(title)
+                .setSingleChoiceItems(labels, selected, (dialog, index) -> {
+                    dialog.dismiss();
+                    chosen.accept(keys[index]);
+                })
+                .setNegativeButton(L10n.tr("取消"), null)
+                .show();
+    }
+
+    private void renderKeyRemapCount(TextView count, Map<Integer, Integer> mapping) {
+        count.setText(L10n.format("{0} 条映射", mapping.size()));
+        count.setVisibility(mapping.isEmpty() ? View.GONE : View.VISIBLE);
     }
     private void showPairingInfo(){
         NativeSession.pairingInfo(this,localIdentity,info->{

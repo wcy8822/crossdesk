@@ -5,6 +5,16 @@
     <string name="text_176b1211c8266faa" formatted="false">"Ctrl droit comme touche Win distante"</string>
     <string name="text_24e36f654faffb9c" formatted="false">"Alt+Verr Maj comme Alt+Tab distant"</string>
     <string name="text_b0fe210aea1da5ec" formatted="false">"Seules les touches physiques reçues pendant le contrôle à distance au premier plan sont remappées. Les touches réservées au système ne sont pas interceptées. Le verrouillage des majuscules peut toujours basculer sur cet appareil."</string>
+    <string name="text_8b8f51a468a168e6" formatted="false">"Mappage de touches personnalisé"</string>
+    <string name="text_ee69b13d0710ffe1" formatted="false">"Remplace les touches locales par d\'autres touches du clavier Windows distant, comme Win, les touches multimédia ou de navigateur."</string>
+    <string name="text_b4a71cdab4aaad41" formatted="false">"Activer le mappage personnalisé"</string>
+    <string name="text_5b9014412e14e04c" formatted="false">"Touche source"</string>
+    <string name="text_92039e5e514e9eee" formatted="false">"Touche cible"</string>
+    <string name="text_99049e59a6e85025" formatted="false">"Ajouter un mappage"</string>
+    <string name="text_7a0ef07d688ce665" formatted="false">"Choisir une touche"</string>
+    <string name="text_846f8130771d691c" formatted="false">"Jusqu\'à {0} mappages maximum"</string>
+    <string name="text_3393fea39db444ba" formatted="false">"{0} mappages"</string>
+    <string name="text_3448cb0aac49cd29" formatted="false">"Cette touche a déjà un mappage"</string>
     <string name="text_58b6df1059088699" formatted="false">" · Terminé"</string>
     <string name="text_53af552fb3af7f6e" formatted="false">" Échec du transfert"</string>
     <string name="text_23ebae95d26dfe5e" formatted="false">" appareils"</string>

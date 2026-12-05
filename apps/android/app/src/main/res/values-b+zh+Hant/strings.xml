@@ -5,6 +5,16 @@
     <string name="text_176b1211c8266faa" formatted="false">"右 Ctrl → 遠端 Win"</string>
     <string name="text_24e36f654faffb9c" formatted="false">"Alt+Caps Lock → 遠端 Alt+Tab"</string>
     <string name="text_b0fe210aea1da5ec" formatted="false">"僅在前景遠端控制時替代應用程式收到的實體按鍵，不攔截系統保留鍵。本機 Caps Lock 狀態仍可能改變。"</string>
+    <string name="text_8b8f51a468a168e6" formatted="false">"自訂按鍵映射"</string>
+    <string name="text_ee69b13d0710ffe1" formatted="false">"將本機按鍵替換為遠端 Windows 鍵盤上的其他鍵，例如 Win、媒體或瀏覽器鍵。"</string>
+    <string name="text_b4a71cdab4aaad41" formatted="false">"啟用自訂按鍵映射"</string>
+    <string name="text_5b9014412e14e04c" formatted="false">"來源按鍵"</string>
+    <string name="text_92039e5e514e9eee" formatted="false">"目標鍵"</string>
+    <string name="text_99049e59a6e85025" formatted="false">"新增映射"</string>
+    <string name="text_7a0ef07d688ce665" formatted="false">"選擇按鍵"</string>
+    <string name="text_846f8130771d691c" formatted="false">"最多儲存 {0} 條映射"</string>
+    <string name="text_3393fea39db444ba" formatted="false">"{0} 條映射"</string>
+    <string name="text_3448cb0aac49cd29" formatted="false">"該按鍵已有映射"</string>
     <string name="text_58b6df1059088699" formatted="false">" · 已完成"</string>
     <string name="text_53af552fb3af7f6e" formatted="false">" 傳輸失敗"</string>
     <string name="text_23ebae95d26dfe5e" formatted="false">" 臺裝置"</string>

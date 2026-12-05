@@ -11,6 +11,16 @@ final class LocalizationKeys {
         IDS.put("右 Ctrl → 远端 Win", R.string.text_176b1211c8266faa);
         IDS.put("Alt+Caps Lock → 远端 Alt+Tab", R.string.text_24e36f654faffb9c);
         IDS.put("仅在前台远控时替代应用收到的实体按键，不拦截系统保留键。本机 Caps Lock 状态仍可能改变。", R.string.text_b0fe210aea1da5ec);
+        IDS.put("自定义按键映射", R.string.text_8b8f51a468a168e6);
+        IDS.put("将本机按键替换为远端 Windows 键盘上的其他键，例如 Win、媒体或浏览器键。", R.string.text_ee69b13d0710ffe1);
+        IDS.put("启用自定义按键映射", R.string.text_b4a71cdab4aaad41);
+        IDS.put("源按键", R.string.text_5b9014412e14e04c);
+        IDS.put("目标键", R.string.text_92039e5e514e9eee);
+        IDS.put("添加映射", R.string.text_99049e59a6e85025);
+        IDS.put("选择按键", R.string.text_7a0ef07d688ce665);
+        IDS.put("最多保存 {0} 条映射", R.string.text_846f8130771d691c);
+        IDS.put("{0} 条映射", R.string.text_3393fea39db444ba);
+        IDS.put("该按键已有映射", R.string.text_3448cb0aac49cd29);
         IDS.put(" · 已完成", R.string.text_58b6df1059088699);
         IDS.put(" 传输失败", R.string.text_53af552fb3af7f6e);
         IDS.put(" 台设备", R.string.text_23ebae95d26dfe5e);

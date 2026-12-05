@@ -443,4 +443,12 @@
     <string name="text_d0b0efe140f0cc9b" formatted="false">"Общие настройки по умолчанию"</string>
     <string name="text_4feba0a7897ea788" formatted="false">"Использовать настройки этого устройства"</string>
     <string name="text_66fa8c7999229c6f" formatted="false">"Только просмотр"</string>
+    <string name="text_79b6e40c63067c04" formatted="false">"Коснитесь для позиционирования"</string>
+    <string name="text_16c1f0669680300a" formatted="false">"Панорамирование одним пальцем"</string>
+    <string name="text_89fcbbfdca166654" formatted="false">"Голос"</string>
+    <string name="text_2fdc91e671fde5aa" formatted="false">"Голосовой ввод"</string>
+    <string name="text_90edf12877872571" formatted="false">"Запись…"</string>
+    <string name="text_08f5bdd5b91bf38a" formatted="false">"На этом устройстве нет доступного распознавания речи"</string>
+    <string name="text_a70c85e41f486396" formatted="false">"Кнопка клавиатуры"</string>
+    <string name="text_dab83d416e04edd1" formatted="false">"Голос при открытии клавиатуры"</string>
 </resources>

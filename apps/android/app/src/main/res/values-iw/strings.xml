@@ -443,4 +443,12 @@
     <string name="text_d0b0efe140f0cc9b" formatted="false">"ברירות מחדל כלליות"</string>
     <string name="text_4feba0a7897ea788" formatted="false">"שימוש בהגדרות ייחודיות למכשיר"</string>
     <string name="text_66fa8c7999229c6f" formatted="false">"צפייה בלבד"</string>
+    <string name="text_79b6e40c63067c04" formatted="false">"הקשה למיקום"</string>
+    <string name="text_16c1f0669680300a" formatted="false">"הזזה באצבע אחת"</string>
+    <string name="text_89fcbbfdca166654" formatted="false">"קולי"</string>
+    <string name="text_2fdc91e671fde5aa" formatted="false">"קלט קולי"</string>
+    <string name="text_90edf12877872571" formatted="false">"מקליט…"</string>
+    <string name="text_08f5bdd5b91bf38a" formatted="false">"אין זיהוי דיבור זמין במכשיר זה"</string>
+    <string name="text_a70c85e41f486396" formatted="false">"כפתור מקלדת"</string>
+    <string name="text_dab83d416e04edd1" formatted="false">"קול בפתיחת המקלדת"</string>
 </resources>

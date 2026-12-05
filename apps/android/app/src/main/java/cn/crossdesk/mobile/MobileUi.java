@@ -133,6 +133,14 @@ final class MobileUi {
                     path(c,6,10,10,10);path(c,8,8,8,12);c.drawPoint(15,11,paint);c.drawPoint(18,9,paint);break;
                 case "keyboard":
                     c.drawRoundRect(2,5,22,19,3,3,paint);for(int y=9;y<=12;y+=3)for(int x=6;x<=18;x+=4)c.drawPoint(x,y,paint);c.drawLine(7,16,17,16,paint);break;
+                case "target":
+                    c.drawCircle(12,12,8,paint);c.drawCircle(12,12,2,paint);
+                    paint.setStrokeWidth(2);
+                    c.drawLine(12,2,12,6,paint);c.drawLine(12,18,12,22,paint);
+                    c.drawLine(2,12,6,12,paint);c.drawLine(18,12,22,12,paint);break;
+                case "pan":
+                    path(c,12,3,12,9);path(c,12,15,12,21);path(c,3,12,9,12);path(c,15,12,21,12);
+                    paint.setStyle(Paint.Style.FILL);c.drawCircle(12,12,3,paint);break;
                 case "display":c.drawRoundRect(2,3,22,17,2,2,paint);path(c,12,17,12,21);path(c,7,21,17,21);break;
                 case "monitor_eye":
                     paint.setStrokeWidth(2);

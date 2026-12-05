@@ -24,6 +24,8 @@ final class RemoteKeyboard extends LinearLayout {
     private final Runnable changed;
     private final LinearLayout toolbar,keys;
     private final TextView switchButton,lettersButton,functionsButton;
+    private final TextView voiceButton;
+    private boolean listening;
     private final LinearLayout quickKeys;
     private final HorizontalScrollView quickScroll;
     private final TextView panelTitle;
@@ -64,6 +66,9 @@ final class RemoteKeyboard extends LinearLayout {
         lettersButton=button(L10n.tr("字母数字"),()->page(false));functionsButton=button(L10n.tr("符号功能"),()->page(true));
         pages.addView(lettersButton,new LayoutParams(-2,ui.dp(32)));pages.addView(functionsButton,new LayoutParams(-2,ui.dp(32)));
         TextView more=button("⋯",this::showShortcuts);more.setContentDescription(L10n.tr("更多快捷键"));toolbar.addView(more,new LayoutParams(ui.dp(44),ui.dp(44)));
+        voiceButton=button(L10n.tr("语音"),this::startVoiceInput);voiceButton.setContentDescription(L10n.tr("语音输入"));
+        voiceButton.setPadding(ui.dp(8),0,ui.dp(8),0);voiceButton.setSelected(listening);
+        toolbar.addView(voiceButton,new LayoutParams(-2,-1));
         FrameLayout hide=new FrameLayout(context);hide.setContentDescription(L10n.tr("收起键盘"));hide.setClickable(true);hide.setFocusable(true);
         hide.addView(ui.icon("keyboard_hide",foreground()),new FrameLayout.LayoutParams(ui.dp(24),ui.dp(24),Gravity.CENTER));
         hide.setOnClickListener(v->{feedback(v);close();});toolbar.addView(hide,new LayoutParams(ui.dp(44),ui.dp(44)));
@@ -96,7 +101,7 @@ final class RemoteKeyboard extends LinearLayout {
         post(()->{if(opened&&!computer)changeIme(true,false,false);});
     }
     boolean close(){
-        stopRepeat();shortcutPanel.close();if(!opened)return false;opened=false;measuring=switching=false;cancelTransition();modifiers.clear();editor.stop();
+        stopRepeat();cancelVoiceInput();shortcutPanel.close();if(!opened)return false;opened=false;measuring=switching=false;cancelTransition();modifiers.clear();editor.stop();
         getContext().getSystemService(InputMethodManager.class).hideSoftInputFromWindow(getWindowToken(),0);
         setVisibility(GONE);changed.run();return true;
     }
@@ -319,6 +324,74 @@ final class RemoteKeyboard extends LinearLayout {
         repeatView.setPressed(false);
         repeatView=null;
     }
+    /** 语音听写：结果经 IME commitText 通道写进隐藏编辑器并发到远端。 */
+    void startVoiceInput(){
+        if(!opened||listening)return;
+        Context context=getContext();
+        if(android.speech.SpeechRecognizer.isRecognitionAvailable(context)){
+            android.speech.SpeechRecognizer recognizer=android.speech.SpeechRecognizer.createSpeechRecognizer(context);
+            recognizer.setRecognitionListener(new android.speech.RecognitionListener(){
+                public void onReadyForSpeech(android.os.Bundle params){setListening(true);}
+                public void onBeginningOfSpeech(){ }
+                public void onRmsChanged(float rmsdB){ }
+                public void onBufferReceived(byte[] buffer){ }
+                public void onEndOfSpeech(){ }
+                public void onError(int error){finishVoice();}
+                public void onResults(android.os.Bundle results){
+                    java.util.ArrayList<String> matches=results.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+                    commitVoice(matches==null||matches.isEmpty()?"":matches.get(0));
+                }
+                public void onPartialResults(android.os.Bundle partialResults){ }
+                public void onEvent(int eventType,android.os.Bundle params){ }
+            });
+            android.content.Intent intent=new android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                    android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            // 语言跟随系统 locale：不设置 EXTRA_LANGUAGE，识别器取系统默认。
+            recognizer.startListening(intent);
+            voiceRecognizer=recognizer;
+        }else{
+            // 设备无系统识别服务：交给外部识别器应用，结果回 onActivityResult。
+            android.content.Intent intent=new android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                    android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            actions.launchVoiceRecognizer(intent);
+        }
+    }
+    private void setListening(boolean value){
+        listening=value;
+        voiceButton.setSelected(value);
+        voiceButton.setText(value?L10n.tr("听写中…"):L10n.tr("语音"));
+    }
+    private void commitVoice(String text){
+        setListening(false);
+        destroyVoiceRecognizer();
+        if(text.isEmpty()||editor==null)return;
+        // IME commitText 通道：编辑器接受输入时直接提交，再经现有文本同步发到远端。
+        if(editor.isAcceptingInput()){
+            editor.commitVoiceText(text);
+            return;
+        }
+        editor.start();
+        editor.post(()->editor.commitVoiceText(text));
+    }
+    private void finishVoice(){commitVoice("");}
+    void cancelVoiceInput(){
+        setListening(false);
+        destroyVoiceRecognizer();
+    }
+    private void destroyVoiceRecognizer(){
+        if(voiceRecognizer==null)return;
+        android.speech.SpeechRecognizer recognizer=voiceRecognizer;
+        voiceRecognizer=null;
+        recognizer.destroy();
+    }
+    /** 识别结果回传入口（RecognizerIntent fallback 与 SpeechRecognizer 共用）。 */
+    void deliverVoiceResult(String text){
+        if(!opened)return;
+        commitVoice(text);
+    }
+    private android.speech.SpeechRecognizer voiceRecognizer;
     @Override protected void onMeasure(int widthSpec,int heightSpec){
         renderKeysIfNeeded(MeasureSpec.getSize(widthSpec));super.onMeasure(widthSpec,heightSpec);
     }
@@ -331,5 +404,5 @@ final class RemoteKeyboard extends LinearLayout {
     @Override public void onWindowFocusChanged(boolean hasWindowFocus){
         super.onWindowFocusChanged(hasWindowFocus);if(!hasWindowFocus)stopRepeat();
     }
-    @Override protected void onDetachedFromWindow(){close();super.onDetachedFromWindow();}
+    @Override protected void onDetachedFromWindow(){cancelVoiceInput();close();super.onDetachedFromWindow();}
 }

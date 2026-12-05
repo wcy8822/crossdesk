@@ -18,7 +18,6 @@ import java.util.concurrent.FutureTask;
 
 import static android.view.MotionEvent.*;
 import static org.junit.Assert.*;
-
 /** Exercise touchscreen routing with a real view and a recording session (no JNI). */
 @RunWith(AndroidJUnit4.class)
 public class RemoteVideoMouseGestureTest {
@@ -235,6 +234,87 @@ public class RemoteVideoMouseGestureTest {
         });
     }
 
+    /** R1 点哪移哪：相对模式下轻点屏幕，指针先瞬移到落点再点击。 */
+    @Test public void tapToPositionJumpsPointerBeforeTapInRelativeMode() throws Exception {
+        main(() -> {
+            Fixture f = new Fixture();
+            f.view.setRelative(true);
+            f.view.mouseInput.move(.7f, .7f);
+            f.packets.clear();
+            f.view.setTapToPosition(true);
+            // 单击：DOWN+UP 构成 onSingleTapUp，先瞬移再补 click，指针必须落在 (.25,.5)。
+            f.send(ACTION_DOWN, 150, 300);
+            f.send(ACTION_UP, 150, 300);
+            List<float[]> clicks = f.clicks();
+            assertEquals(2, clicks.size());
+            for (float[] packet : clicks) {
+                assertEquals(.25f, packet[0], EPS);
+                assertEquals(.5f, packet[1], EPS);
+            }
+            // 关闭开关后，相对模式轻点不再瞬移，指针保持 (.7,.7)。
+            f.view.setTapToPosition(false);
+            f.view.mouseInput.move(.7f, .7f);
+            f.packets.clear();
+            f.send(ACTION_DOWN, 150, 300);
+            f.send(ACTION_UP, 150, 300);
+            clicks = f.clicks();
+            assertEquals(2, clicks.size());
+            for (float[] packet : clicks) {
+                assertEquals(.7f, packet[0], EPS);
+                assertEquals(.7f, packet[1], EPS);
+            }
+        });
+    }
+
+    /** R1 点哪移哪：原生触控与游戏模式优先，开关不得劫持原始触摸流。 */
+    @Test public void tapToPositionYieldsToNativeTouchAndGameMode() throws Exception {
+        main(() -> {
+            Fixture f = new Fixture();
+            f.view.setTapToPosition(true);
+            f.view.setNativeTouch(true);
+            f.start();
+            f.send(ACTION_MOVE, 250, 370, 350, 370);
+            f.end(250, 370, 350, 370);
+            assertEquals(5, f.contacts.size());
+            assertTrue(f.packets.isEmpty());
+            Fixture g = new Fixture();
+            g.view.setTapToPosition(true);
+            g.view.setGameMode(true);
+            g.send(ACTION_DOWN, 150, 300);
+            g.send(ACTION_UP, 150, 300);
+            assertTrue(g.packets.isEmpty());
+        });
+    }
+
+    /** R2 单指平移：放大后单指拖动只平移画面，不产生任何鼠标事件。 */
+    @Test public void singleFingerDragPansWhenZoomedInsteadOfMovingPointer() throws Exception {
+        main(() -> {
+            Fixture f = new Fixture();
+            f.view.setRelative(true);
+            f.view.setPanWithOneFinger(true);
+            f.pinch();
+            assertEquals(2, f.surface.getScaleX(), EPS);
+            float translationBefore = f.surface.getTranslationX();
+            f.packets.clear();
+            // 单指按下并拖动 130 dp：画面必须平移，且除 DOWN 时的既有位置同步包外不发任何动作包。
+            f.send(ACTION_DOWN, 250, 330);
+            f.send(ACTION_MOVE, 380, 330);
+            f.send(ACTION_UP, 380, 330);
+            assertTrue(f.actions().isEmpty());
+            assertTrue(f.surface.getTranslationX() != translationBefore);
+            // 未放大时开关不生效，单指拖动仍走鼠标移动（发 click 包）。
+            Fixture h = new Fixture();
+            h.view.setRelative(true);
+            h.view.setPanWithOneFinger(true);
+            h.send(ACTION_DOWN, 250, 330);
+            h.send(ACTION_MOVE, 380, 330);
+            h.send(ACTION_UP, 380, 330);
+            // 未放大：单指拖动走移动鼠标路径（有 flag-0 位置包，且画面不平移）。
+            assertFalse(h.packets.isEmpty());
+            assertEquals(0, h.surface.getTranslationX(), EPS);
+        });
+    }
+
     private static void main(Runnable work) throws Exception {
         FutureTask<Void> task = new FutureTask<>(work, null);
         InstrumentationRegistry.getInstrumentation().runOnMainSync(task);
@@ -267,6 +347,14 @@ public class RemoteVideoMouseGestureTest {
         List<float[]> actions() {
             List<float[]> out = new ArrayList<>();
             for (float[] packet : packets) if (packet[2] != 0) out.add(packet);
+            return out;
+        }
+
+        /** 点击包：flag 1（down）/2（up），用于验证指针瞬移的落点。 */
+        List<float[]> clicks() {
+            List<float[]> out = new ArrayList<>();
+            for (float[] packet : packets)
+                if (packet[2] == 1 || packet[2] == 2) out.add(packet);
             return out;
         }
 

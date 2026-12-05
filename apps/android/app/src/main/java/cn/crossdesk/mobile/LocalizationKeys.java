@@ -449,6 +449,14 @@ final class LocalizationKeys {
         IDS.put("全局默认设置", R.string.text_d0b0efe140f0cc9b);
         IDS.put("使用设备专属设置", R.string.text_4feba0a7897ea788);
         IDS.put("仅观看", R.string.text_66fa8c7999229c6f);
+        IDS.put("点哪移哪", R.string.text_79b6e40c63067c04);
+        IDS.put("单指平移", R.string.text_16c1f0669680300a);
+        IDS.put("语音", R.string.text_89fcbbfdca166654);
+        IDS.put("语音输入", R.string.text_2fdc91e671fde5aa);
+        IDS.put("听写中…", R.string.text_90edf12877872571);
+        IDS.put("此设备没有可用的语音识别", R.string.text_08f5bdd5b91bf38a);
+        IDS.put("键盘浮钮", R.string.text_a70c85e41f486396);
+        IDS.put("开键盘即语音", R.string.text_dab83d416e04edd1);
     }
     private LocalizationKeys() {}
 }

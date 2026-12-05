@@ -67,6 +67,7 @@ final class RemoteVideoView extends FrameLayout implements SurfaceHolder.Callbac
     // 双指轻点抬起后要按落点补一次右键，位置在第二指按下时确定。
     private float rightClickX, rightClickY;
     private boolean dragging, mouseStrokeActive, multiFinger, relative, viewportPanActive;
+    private boolean tapToPosition, panSingleFinger;
     private float lastX,lastY,gestureX,gestureY;
     private float pinchSpan;
     private long touchRevision;
@@ -126,6 +127,35 @@ final class RemoteVideoView extends FrameLayout implements SurfaceHolder.Callbac
         releaseMouse();
         nativeTouch = active;
         cursor.invalidate();
+    }
+    // 点哪移哪：单指按下时指针先瞬移到落点再执行点击/拖动，对相对与绝对模式都生效。
+    void setTapToPosition(boolean enabled) {
+        if (tapToPosition == enabled) return;
+        tapToPosition = enabled;
+        if (enabled) releaseMouse();
+    }
+    boolean tapToPosition() { return tapToPosition; }
+    // 单指平移：放大后单指拖动改为平移画面，点按仍为点击。
+    void setPanWithOneFinger(boolean enabled) {
+        if (panSingleFinger == enabled) return;
+        panSingleFinger = enabled;
+        if (enabled) releaseMouse();
+    }
+    boolean panWithOneFinger() { return panSingleFinger; }
+    /**
+     * Tap-to-position takes effect on touchscreen fingers while native touch is
+     * off; an active drag stroke already tracks the pointer, and hardware mice
+     * plus native touch send their own absolute coordinates.
+     */
+    private boolean tapToPositionActive() {
+        return tapToPosition && !gameMode && !nativeTouch;
+    }
+    /**
+     * One-finger pan applies only to touchscreen drags in both mouse modes
+     * while the picture is zoomed; taps, hardware mice and native touch stay.
+     */
+    private boolean panSingleFingerActive() {
+        return panSingleFinger && viewport.isZoomed() && !multiFinger && !nativeTouch;
     }
     private void cancelContacts() {
         if (contacts.isEmpty()) return;
@@ -264,6 +294,13 @@ final class RemoteVideoView extends FrameLayout implements SurfaceHolder.Callbac
                 lastTapTime = -1;
                 if (multiFinger) return true;
                 twoFingerTap.cancel();
+                // 单指平移：放大后单指拖动只移动画面，不转发任何鼠标事件。
+                if (panSingleFingerActive() && !dragging &&
+                        !suppressPointerGesture() && viewport.contains(current.getX(), current.getY())) {
+                    viewport.panBy(dx, dy);
+                    applyViewport();
+                    return true;
+                }
                 if (!usesRelativeMotion(current) && !dragging && !suppressPointerGesture()) {
                     if (!point(first)) return true;
                     mouseInput.gestureLeft(true); dragging = true;
@@ -443,6 +480,13 @@ final class RemoteVideoView extends FrameLayout implements SurfaceHolder.Callbac
         float px=e.getX(),py=e.getY();
         if (!touchpad && !viewport.contains(px,py)) return false;
         setHardwarePointerDevice(hardware ? e.getDeviceId() : NO_MOUSE);
+        if (tapToPositionActive() && !hardware && action == MotionEvent.ACTION_DOWN) {
+            // 点哪移哪：按下即瞬移指针到落点，随后的点击/拖动在新位置执行。
+            // 有虚拟鼠标条时同步移动条尖，避免 aimMouseBar 把指针拉回旧位置。
+            float targetX = viewport.normalizedX(px), targetY = viewport.normalizedY(py);
+            if (virtualMouse != null) setVirtualPointer(targetX, targetY);
+            else { mouseInput.move(targetX, targetY); cursor.invalidate(); }
+        }
         if(touchpad){
             if(action==MotionEvent.ACTION_MOVE){
                 moveRelative(px-lastX,py-lastY);

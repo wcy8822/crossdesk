@@ -4,6 +4,12 @@ set_languages("c++17")
 add_rules("mode.release", "mode.debug")
 set_policy("package.precompiled", false)
 add_cxflags("-fPIC")
+-- Host Python with pip/setuptools/wheel is required by meson-based packages
+-- (glib/libnice/dav1d pull meson~host). Xmake 3.1.1 otherwise builds its own
+-- Python whose _ssl module links a Homebrew openssl@4 lacking SSLv3_method,
+-- so the module fails to dlopen and the native build breaks. Reuse the iOS
+-- approach: force the system Python instead of building one from source.
+add_requireconfs("**.python", {system = true})
 includes("../../../deps/submodules/minirtc")
 add_requires("openssl3 3.3.2", {system = false, configs = {shared = false}})
 
